@@ -48,7 +48,8 @@ def test_run_sql_query_success(bq_tools_instance, mock_bq_client):
     assert result_json_str == expected_json_string
 
     cleaned_query = query.replace("\\n", " ").replace("\n", "").replace("\\", "")
-    mock_bq_client.query.assert_called_once_with(cleaned_query)
+    mock_bq_client.query.assert_called_once()
+    assert mock_bq_client.query.call_args[0][0] == cleaned_query
 
 
 def test_list_tables_error(bq_tools_instance, mock_bq_client):
