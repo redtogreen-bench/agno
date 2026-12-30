@@ -22,7 +22,11 @@ from ag_ui.core import (
 from ag_ui.core.types import Message as AGUIMessage
 
 from agno.run.response import RunEvent, RunResponse, RunResponseEvent
+from agno.run.response import ToolCallCompletedEvent as AgentToolCallCompletedEvent
+from agno.run.response import ToolCallStartedEvent as AgentToolCallStartedEvent
 from agno.run.team import TeamRunEvent, TeamRunResponse, TeamRunResponseEvent
+from agno.run.team import ToolCallCompletedEvent as TeamToolCallCompletedEvent
+from agno.run.team import ToolCallStartedEvent as TeamToolCallStartedEvent
 
 
 @dataclass
@@ -145,8 +149,8 @@ def _create_events_from_chunk(
 
     # Handle starting a new tool call
     elif chunk.event == RunEvent.tool_call_started:
-        if chunk.tools is not None and len(chunk.tools) != 0:
-            tool_call = chunk.tools[0]
+        if isinstance(chunk, (AgentToolCallStartedEvent, TeamToolCallStartedEvent)) and chunk.tool is not None:
+            tool_call = chunk.tool
             start_event = ToolCallStartEvent(
                 type=EventType.TOOL_CALL_START,
                 tool_call_id=tool_call.tool_call_id,  # type: ignore
@@ -164,8 +168,8 @@ def _create_events_from_chunk(
 
     # Handle tool call completion
     elif chunk.event == RunEvent.tool_call_completed:
-        if chunk.tools is not None and len(chunk.tools) != 0:
-            tool_call = chunk.tools[0]
+        if isinstance(chunk, (AgentToolCallCompletedEvent, TeamToolCallCompletedEvent)) and chunk.tool is not None:
+            tool_call = chunk.tool
             if tool_call.tool_call_id not in event_buffer.ended_tool_call_ids:
                 end_event = ToolCallEndEvent(
                     type=EventType.TOOL_CALL_END,

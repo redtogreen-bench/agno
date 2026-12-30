@@ -1,10 +1,9 @@
-from unittest.mock import MagicMock
-
 import pytest
 from ag_ui.core import EventType
 
 from agno.app.agui.utils import EventBuffer, async_stream_agno_response_as_agui_events
-from agno.run.response import RunResponse
+from agno.models.response import ToolExecution
+from agno.run.response import RunResponse, ToolCallCompletedEvent, ToolCallStartedEvent
 
 
 def test_event_buffer_initial_state():
@@ -196,15 +195,8 @@ async def test_stream_with_tool_call_blocking():
         yield text_response
 
         # Start a tool call
-        tool_start_response = RunResponse()
-        tool_start_response.event = RunEvent.tool_call_started
-        tool_start_response.content = ""
-        tool_start_response.messages = []
-        tool_call = MagicMock()
-        tool_call.tool_call_id = "tool_1"
-        tool_call.tool_name = "search"
-        tool_call.tool_args = {"query": "test"}
-        tool_start_response.tools = [tool_call]
+        tool_call = ToolExecution(tool_call_id="tool_1", tool_name="search", tool_args={"query": "test"})
+        tool_start_response = ToolCallStartedEvent(tool=tool_call)
         yield tool_start_response
 
         buffered_text_response = RunResponse()
@@ -212,11 +204,7 @@ async def test_stream_with_tool_call_blocking():
         buffered_text_response.content = "Searching..."
         buffered_text_response.messages = []
         yield buffered_text_response
-        tool_end_response = RunResponse()
-        tool_end_response.event = RunEvent.tool_call_completed
-        tool_end_response.content = ""
-        tool_end_response.messages = []
-        tool_end_response.tools = [tool_call]
+        tool_end_response = ToolCallCompletedEvent(tool=tool_call)
         yield tool_end_response
         completed_response = RunResponse()
         completed_response.event = RunEvent.run_completed
