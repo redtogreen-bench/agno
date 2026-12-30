@@ -4,6 +4,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
+from google.cloud import bigquery
 
 from agno.tools.google_bigquery import GoogleBigQueryTools
 
@@ -48,7 +49,12 @@ def test_run_sql_query_success(bq_tools_instance, mock_bq_client):
     assert result_json_str == expected_json_string
 
     cleaned_query = query.replace("\\n", " ").replace("\n", "").replace("\\", "")
-    mock_bq_client.query.assert_called_once_with(cleaned_query)
+    mock_bq_client.query.assert_called_once()
+    call_args = mock_bq_client.query.call_args
+    assert call_args.args[0] == cleaned_query
+    job_config = call_args.args[1]
+    assert isinstance(job_config, bigquery.QueryJobConfig)
+    assert str(job_config.default_dataset) == "test-project.test-dataset"
 
 
 def test_list_tables_error(bq_tools_instance, mock_bq_client):
