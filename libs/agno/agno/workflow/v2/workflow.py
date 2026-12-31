@@ -12,6 +12,7 @@ from typing import (
     List,
     Literal,
     Optional,
+    Set,
     Union,
     overload,
 )
@@ -159,6 +160,8 @@ class Workflow:
         self.events_to_skip = events_to_skip or []
         self.stream = stream
         self.stream_intermediate_steps = stream_intermediate_steps
+        # Strong references to background asyncio tasks, so they are not garbage collected while running
+        self._background_tasks: Set[Any] = set()
 
     @property
     def run_parameters(self) -> Dict[str, Any]:
@@ -1236,6 +1239,9 @@ class Workflow:
         try:
             loop = asyncio.get_running_loop()
             task = loop.create_task(execute_workflow_background())
+            # Keep a strong reference to the task so it is not garbage collected while running
+            self._background_tasks.add(task)
+            task.add_done_callback(self._background_tasks.discard)
         except RuntimeError:
             # No event loop, use threading fallback
             import threading
@@ -1337,6 +1343,9 @@ class Workflow:
         try:
             loop = asyncio.get_running_loop()
             task = loop.create_task(execute_workflow_background())
+            # Keep a strong reference to the task so it is not garbage collected while running
+            self._background_tasks.add(task)
+            task.add_done_callback(self._background_tasks.discard)
         except RuntimeError:
             # No event loop, use threading fallback
             import threading
