@@ -192,8 +192,6 @@ def test_get_all_session_ids(agent_storage: InMemoryStorage):
 
 
 def test_get_recent_sessions(agent_storage: InMemoryStorage):
-    import time
-
     # Create test sessions with different timestamps
     sessions = []
     for i in range(5):
@@ -201,34 +199,35 @@ def test_get_recent_sessions(agent_storage: InMemoryStorage):
             session_id=f"session-{i}",
             agent_id="test-agent",
             user_id="test-user",
+            created_at=1000 + i,
         )
         agent_storage.upsert(session)
         sessions.append(session)
-        time.sleep(0.01)  # Small delay to ensure different timestamps
 
     # Test get recent sessions with default limit
     recent_sessions = agent_storage.get_recent_sessions()
     assert len(recent_sessions) == 2  # Default limit
 
-    assert recent_sessions[0].session_id == "session-0"
-    assert recent_sessions[1].session_id == "session-1"
+    # Sessions are ordered by created_at descending (most recent first)
+    assert recent_sessions[0].session_id == "session-4"
+    assert recent_sessions[1].session_id == "session-3"
 
     # Test with custom limit
     recent_sessions = agent_storage.get_recent_sessions(limit=3)
     assert len(recent_sessions) == 3
-    assert recent_sessions[0].session_id == "session-0"
-    assert recent_sessions[1].session_id == "session-1"
+    assert recent_sessions[0].session_id == "session-4"
+    assert recent_sessions[1].session_id == "session-3"
     assert recent_sessions[2].session_id == "session-2"
 
     # Test with user_id filter
     recent_sessions = agent_storage.get_recent_sessions(user_id="test-user", limit=1)
     assert len(recent_sessions) == 1
-    assert recent_sessions[0].session_id == "session-0"
+    assert recent_sessions[0].session_id == "session-4"
 
     # Test with entity_id filter
     recent_sessions = agent_storage.get_recent_sessions(entity_id="test-agent", limit=1)
     assert len(recent_sessions) == 1
-    assert recent_sessions[0].session_id == "session-0"
+    assert recent_sessions[0].session_id == "session-4"
 
 
 def test_drop_storage(agent_storage: InMemoryStorage):
