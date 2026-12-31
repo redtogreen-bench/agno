@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass
 from datetime import timedelta
 from os import environ
 from types import TracebackType
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Any, AsyncContextManager, Dict, List, Literal, Optional, Union
 
 from agno.tools import Toolkit
 from agno.tools.function import Function
@@ -146,8 +146,8 @@ class MCPTools(Toolkit):
             self.server_params = StdioServerParameters(command=cmd, args=arguments, env=env)
 
         self._client = client
-        self._context = None
-        self._session_context = None
+        self._context: Optional[AsyncContextManager[Any]] = None
+        self._session_context: Optional[ClientSession] = None
         self._initialized = False
 
     async def __aenter__(self) -> "MCPTools":
