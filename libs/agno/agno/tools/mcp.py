@@ -147,7 +147,7 @@ class MCPTools(Toolkit):
 
         self._client = client
         self._context = None
-        self._session_context = None
+        self._session_context: Any = None
         self._initialized = False
 
     async def __aenter__(self) -> "MCPTools":
