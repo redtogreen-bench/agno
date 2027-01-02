@@ -584,7 +584,7 @@ class Team:
 
         self.initialize_team(session_id=session_id)
 
-        effective_filters = {}
+        effective_filters: Optional[dict[str, Any]] = {}
         # Handle knowledge filters
         if self.knowledge_filters or knowledge_filters:
             """
